@@ -183,14 +183,27 @@ def add_document(student_id: int, body: StudentDocumentCreate, db: Session = Dep
 def download_dossier(student_id: int, include_attachments: bool = True, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
     student = get_or_404(db, Student, student_id, "Étudiant")
     buf = io.BytesIO()
+    used: set[str] = set()
+
+    def unique(name: str) -> str:
+        stem, dot, ext = name.rpartition(".")
+        if not dot:
+            stem, ext = name, ""
+        candidate, n = name, 2
+        while candidate in used:
+            candidate = f"{stem}_{n}{dot}{ext}"
+            n += 1
+        used.add(candidate)
+        return candidate
+
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for doc in student.documents:
-            zf.writestr(f"documents/{document_filename(doc)}", render_document(doc))
+            zf.writestr(unique(f"documents/{document_filename(doc)}"), render_document(doc))
         if include_attachments:
             for a in student.attachments:
                 path = ATTACHMENTS_DIR / a.stored_filename
                 if path.exists():
-                    zf.write(path, f"pieces/{a.category}/{safe_filename(a.original_filename)}")
+                    zf.write(path, unique(f"pieces/{a.category}/{safe_filename(a.original_filename)}"))
     name = safe_filename(f"dossier_{student.last_name}_{student.first_name}") + ".zip"
     return StreamingResponse(
         iter([buf.getvalue()]),
