@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from .. import audit, pdf_engine
 from ..config import TEMPLATES_DIR
 from ..database import get_db
-from ..models import DocumentTemplate, TemplateField, User
+from ..models import DocumentTemplate, StudentDocument, TemplateField, User
 from ..schemas import TemplateDetail, TemplateFieldCreate, TemplateFieldOut, TemplateFieldUpdate, TemplateOut, TemplateUpdate
 from ..security import get_current_user, require_admin
 from ..services import get_or_404, template_bytes, template_out
@@ -169,6 +169,10 @@ def delete_field(template_id: int, field_id: int, db: Session = Depends(get_db),
     if field.source == "acroform":
         raise HTTPException(status_code=400, detail="Les champs intégrés au PDF ne peuvent pas être supprimés")
     template = field.template
+    key = str(field.id)
+    for doc in db.scalars(select(StudentDocument).where(StudentDocument.template_id == template.id)):
+        if doc.values and key in doc.values:
+            doc.values = {k: v for k, v in doc.values.items() if k != key}
     db.delete(field)
     db.flush()
     db.refresh(template)
