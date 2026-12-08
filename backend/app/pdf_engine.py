@@ -42,24 +42,25 @@ class PdfInfo:
         return "acroform" if self.fields else "flat"
 
 
-def _inherited(annot, key):
+def _ancestry(annot):
+    seen = set()
     node = annot
-    while node is not None:
-        if key in node:
-            return node[key]
+    while node is not None and id(node) not in seen:
+        seen.add(id(node))
+        yield node
         parent = node.get("/Parent")
         node = parent.get_object() if parent is not None else None
+
+
+def _inherited(annot, key):
+    for node in _ancestry(annot):
+        if key in node:
+            return node[key]
     return None
 
 
 def _qualified_name(annot) -> str:
-    parts = []
-    node = annot
-    while node is not None:
-        if "/T" in node:
-            parts.append(str(node["/T"]))
-        parent = node.get("/Parent")
-        node = parent.get_object() if parent is not None else None
+    parts = [str(node["/T"]) for node in _ancestry(annot) if "/T" in node]
     return ".".join(reversed(parts))
 
 
