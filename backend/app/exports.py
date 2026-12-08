@@ -21,7 +21,7 @@ def students_workbook(students: list[Student], title: str = "Étudiants") -> byt
     for cell in ws[1]:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="1F4E79")
-    for s in sorted(students, key=lambda s: (s.last_name.lower(), s.first_name.lower())):
+    for row_idx, s in enumerate(sorted(students, key=lambda s: (s.last_name.lower(), s.first_name.lower())), start=2):
         done = sum(1 for d in s.documents if d.status in ("rempli", "valide", "envoye"))
         row = [student_value(s, c["key"]) for c in columns] + [
             s.host_school.name if s.host_school else "",
@@ -30,7 +30,7 @@ def students_workbook(students: list[Student], title: str = "Étudiants") -> byt
             f"{done}/{len(s.documents)}",
         ]
         ws.append(row)
-        for cell in ws[ws.max_row]:
+        for cell in ws[row_idx]:
             if cell.data_type == "f":
                 cell.data_type = "s"
     for col in ws.columns:
