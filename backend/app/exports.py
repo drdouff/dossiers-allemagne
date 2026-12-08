@@ -8,15 +8,6 @@ from openpyxl.styles import Font, PatternFill
 from .models import Student
 from .student_fields import STUDENT_FIELDS, student_value
 
-_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
-
-
-def _safe_cell(value):
-    if isinstance(value, str) and value.startswith(_FORMULA_PREFIXES):
-        return "'" + value
-    return value
-
-
 _EXCLUDED = {"today", "full_name", "full_name_comma", "first_last_name", "birth_date_place", "address_full", "name_address", "postal_city", "city_today"}
 
 
@@ -38,7 +29,10 @@ def students_workbook(students: list[Student], title: str = "Étudiants") -> byt
             s.visa_status,
             f"{done}/{len(s.documents)}",
         ]
-        ws.append([_safe_cell(v) for v in row])
+        ws.append(row)
+        for cell in ws[ws.max_row]:
+            if cell.data_type == "f":
+                cell.data_type = "s"
     for col in ws.columns:
         width = max(len(str(c.value or "")) for c in col)
         ws.column_dimensions[col[0].column_letter].width = min(max(width + 2, 10), 40)
