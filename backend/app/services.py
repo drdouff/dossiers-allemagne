@@ -69,14 +69,10 @@ def assign_default_employers(doc: StudentDocument, school: School | None) -> Non
     """Keep the document's employers consistent with the student's school, defaulting to its first two."""
     employers = school.employers if school else []
     ids = {e.id for e in employers}
-    current = [i for i in (doc.employer1_id, doc.employer2_id) if i in ids]
-    for e in employers:
-        if len(current) >= 2:
-            break
-        if e.id not in current:
-            current.append(e.id)
-    current += [None] * (2 - len(current))
-    doc.employer1_id, doc.employer2_id = current[0], current[1]
+    slots = [i if i in ids else None for i in (doc.employer1_id, doc.employer2_id)]
+    spare = [e.id for e in employers if e.id not in slots]
+    slots = [s if s is not None else (spare.pop(0) if spare else None) for s in slots]
+    doc.employer1_id, doc.employer2_id = slots
 
 
 def ensure_intake_documents(db: Session, student: Student) -> None:
