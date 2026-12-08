@@ -12,7 +12,7 @@ from .. import audit
 from ..config import ATTACHMENTS_DIR
 from ..database import get_db
 from ..exports import students_workbook
-from ..models import Attachment, Deadline, DocumentTemplate, Intake, Student, StudentDocument, User
+from ..models import Attachment, Deadline, DocumentTemplate, Intake, School, Student, StudentDocument, User
 from ..schemas import (
     AttachmentOut,
     AuditOut,
@@ -32,6 +32,7 @@ from ..services import (
     document_out,
     ensure_intake_documents,
     get_or_404,
+    assign_default_employers,
     render_document,
     safe_filename,
     student_out,
@@ -104,6 +105,8 @@ def export_students(
 @router.post("", response_model=StudentOut, status_code=201)
 def create_student(body: StudentCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     get_or_404(db, Intake, body.intake_id, "Rentrée")
+    if body.school_id:
+        get_or_404(db, School, body.school_id, "École")
     student = Student(**body.model_dump())
     db.add(student)
     db.flush()
@@ -125,13 +128,16 @@ def update_student(student_id: int, body: StudentUpdate, db: Session = Depends(g
     intake_changed = body.intake_id != student.intake_id
     if intake_changed:
         get_or_404(db, Intake, body.intake_id, "Rentrée")
+    school_changed = body.school_id != student.school_id
+    if school_changed and body.school_id:
+        get_or_404(db, School, body.school_id, "École")
     changes = []
     for k, v in body.model_dump().items():
         if getattr(student, k) != v:
             changes.append(k)
             setattr(student, k, v)
     db.flush()
-    if intake_changed:
+    if intake_changed or school_changed:
         db.refresh(student)
         ensure_intake_documents(db, student)
     if changes:
@@ -164,6 +170,7 @@ def add_document(student_id: int, body: StudentDocumentCreate, db: Session = Dep
     if any(d.template_id == template.id for d in student.documents):
         raise HTTPException(status_code=400, detail="Ce document est déjà associé à l'étudiant")
     doc = StudentDocument(student_id=student.id, template_id=template.id)
+    assign_default_employers(doc, student.host_school)
     db.add(doc)
     db.flush()
     db.refresh(doc)

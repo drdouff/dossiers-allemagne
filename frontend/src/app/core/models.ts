@@ -15,6 +15,56 @@ export interface TemplateBrief {
   name: string;
 }
 
+export interface SchoolBrief {
+  id: number;
+  name: string;
+  city: string | null;
+}
+
+export interface Employer {
+  id: number;
+  school_id: number;
+  title: string | null;
+  last_name: string;
+  first_name: string;
+  position: string | null;
+  company_name: string | null;
+  birth_date: string | null;
+  birth_place: string | null;
+  street: string | null;
+  postal_code: string | null;
+  city: string | null;
+  country: string | null;
+  phone: string | null;
+  work_phone: string | null;
+  email: string | null;
+  work_email: string | null;
+}
+
+export interface School {
+  id: number;
+  name: string;
+  legal_name: string | null;
+  street: string | null;
+  postal_code: string | null;
+  city: string | null;
+  country: string | null;
+  establishment: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  director_title: string | null;
+  director_last_name: string | null;
+  director_first_name: string | null;
+  director_phone: string | null;
+  director_email: string | null;
+  notes: string | null;
+  created_at?: string;
+  employers: Employer[];
+  student_count?: number;
+  intakes?: string[];
+}
+
 export interface Intake {
   id: number;
   name: string;
@@ -24,6 +74,7 @@ export interface Intake {
   status: 'ouverte' | 'cloturee';
   created_at: string;
   templates: TemplateBrief[];
+  schools: SchoolBrief[];
   student_count: number;
   documents_total: number;
   documents_done: number;
@@ -33,6 +84,8 @@ export interface Student {
   id: number;
   intake_id: number;
   intake_name?: string | null;
+  school_id: number | null;
+  school_name?: string | null;
   last_name: string;
   first_name: string;
   gender: 'M' | 'F' | null;
@@ -125,6 +178,8 @@ export interface StudentDocument {
   student_id: number;
   template_id: number;
   template_name: string;
+  employer1_id: number | null;
+  employer2_id: number | null;
   status: DocStatus;
   notes: string | null;
   created_at: string;
@@ -146,6 +201,10 @@ export interface DocumentFieldValue {
 
 export interface StudentDocumentDetail extends StudentDocument {
   student_name: string;
+  school_id: number | null;
+  school_name: string | null;
+  employers: Employer[];
+  uses_employers: number[];
   page_count: number;
   page_sizes: PageSize[];
   fields: DocumentFieldValue[];
@@ -196,6 +255,7 @@ export interface Dashboard {
   open_intakes: number;
   students: number;
   templates: number;
+  schools: number;
   documents_by_status: Record<string, number>;
   visa_by_status: Record<string, number>;
   recognition_by_status: Record<string, number>;

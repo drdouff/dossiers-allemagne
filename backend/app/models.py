@@ -17,6 +17,13 @@ intake_templates = Table(
     Column("template_id", ForeignKey("document_templates.id", ondelete="CASCADE"), primary_key=True),
 )
 
+intake_schools = Table(
+    "intake_schools",
+    Base.metadata,
+    Column("intake_id", ForeignKey("intakes.id", ondelete="CASCADE"), primary_key=True),
+    Column("school_id", ForeignKey("schools.id", ondelete="CASCADE"), primary_key=True),
+)
+
 
 class User(Base):
     __tablename__ = "users"
@@ -41,12 +48,68 @@ class Intake(Base):
 
     students: Mapped[list["Student"]] = relationship(back_populates="intake", cascade="all, delete-orphan")
     templates: Mapped[list["DocumentTemplate"]] = relationship(secondary=intake_templates)
+    schools: Mapped[list["School"]] = relationship(secondary=intake_schools, order_by="School.name")
+
+
+class School(Base):
+    """Partner school / employer in Germany (Arbeitgeber)."""
+
+    __tablename__ = "schools"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(255))
+    legal_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    street: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    postal_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    country: Mapped[str | None] = mapped_column(String(255), nullable=True, default="Deutschland")
+    establishment: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    website: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    director_title: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    director_last_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    director_first_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    director_phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    director_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    employers: Mapped[list["Employer"]] = relationship(
+        back_populates="school", cascade="all, delete-orphan", order_by="Employer.id"
+    )
+
+
+class Employer(Base):
+    """Person representing a school as employer (Vertretung / Unterbevollmächtigter...)."""
+
+    __tablename__ = "employers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    school_id: Mapped[int] = mapped_column(ForeignKey("schools.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    last_name: Mapped[str] = mapped_column(String(255))
+    first_name: Mapped[str] = mapped_column(String(255))
+    position: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    company_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    birth_place: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    street: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    postal_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    country: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    work_phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    work_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    school: Mapped[School] = relationship(back_populates="employers")
 
 
 class Student(Base):
     __tablename__ = "students"
     id: Mapped[int] = mapped_column(primary_key=True)
     intake_id: Mapped[int] = mapped_column(ForeignKey("intakes.id", ondelete="CASCADE"), index=True)
+    school_id: Mapped[int | None] = mapped_column(ForeignKey("schools.id", ondelete="SET NULL"), nullable=True, index=True)
 
     last_name: Mapped[str] = mapped_column(String(255))
     first_name: Mapped[str] = mapped_column(String(255))
@@ -97,6 +160,7 @@ class Student(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=now, onupdate=now)
 
     intake: Mapped[Intake] = relationship(back_populates="students")
+    host_school: Mapped[School | None] = relationship()
     documents: Mapped[list["StudentDocument"]] = relationship(back_populates="student", cascade="all, delete-orphan")
     attachments: Mapped[list["Attachment"]] = relationship(back_populates="student", cascade="all, delete-orphan")
     deadlines: Mapped[list["Deadline"]] = relationship(back_populates="student", cascade="all, delete-orphan")
@@ -145,6 +209,8 @@ class StudentDocument(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), index=True)
     template_id: Mapped[int] = mapped_column(ForeignKey("document_templates.id", ondelete="CASCADE"), index=True)
+    employer1_id: Mapped[int | None] = mapped_column(ForeignKey("employers.id", ondelete="SET NULL"), nullable=True)
+    employer2_id: Mapped[int | None] = mapped_column(ForeignKey("employers.id", ondelete="SET NULL"), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="a_remplir")
     values: Mapped[dict] = mapped_column(JSON, default=dict)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -153,6 +219,8 @@ class StudentDocument(Base):
 
     student: Mapped[Student] = relationship(back_populates="documents")
     template: Mapped[DocumentTemplate] = relationship()
+    employer1: Mapped[Employer | None] = relationship(foreign_keys=[employer1_id])
+    employer2: Mapped[Employer | None] = relationship(foreign_keys=[employer2_id])
 
 
 class Attachment(Base):

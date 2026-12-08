@@ -69,6 +69,7 @@ export class ShellComponent {
   menu = [
     { link: '/tableau-de-bord', label: 'Tableau de bord', icon: 'bi-speedometer2' },
     { link: '/rentrees', label: 'Rentrées', icon: 'bi-calendar-event' },
+    { link: '/ecoles', label: 'Écoles & employeurs', icon: 'bi-building' },
     { link: '/etudiants', label: 'Étudiants', icon: 'bi-mortarboard' },
     { link: '/modeles', label: 'Modèles PDF', icon: 'bi-file-earmark-pdf' },
     { link: '/echeances', label: 'Échéances', icon: 'bi-alarm' },

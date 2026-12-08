@@ -31,6 +31,14 @@ import { IntakeFormComponent } from './intake-form.component';
       </div>
       @if (i.description) {<p class="text-muted">{{ i.description }}</p>}
       <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body py-2 border-bottom">
+          <span class="fw-semibold me-2">Écoles :</span>
+          @for (s of i.schools; track s.id) {
+            <a class="badge text-bg-light border text-decoration-none me-1" [routerLink]="['/ecoles', s.id]"><i class="bi bi-building text-primary me-1"></i>{{ s.name }}</a>
+          } @empty {
+            <span class="text-muted small">aucune — cliquez sur « Modifier » pour en associer</span>
+          }
+        </div>
         <div class="card-body py-2">
           <span class="fw-semibold me-2">Documents de la rentrée :</span>
           @for (t of i.templates; track t.id) {

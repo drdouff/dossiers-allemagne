@@ -250,7 +250,7 @@ export class StudentDetailComponent implements OnInit {
         title: 'Formation & allemand',
         rows: [
           ['Diplôme', [s.diploma, s.diploma_year].filter(Boolean).join(' · ')],
-          ['Établissement', s.school],
+          ['Établissement d’origine', s.school],
           ['Profession', s.profession],
           ['Allemand', [s.german_level, s.german_certificate_institute, d(s.german_certificate_date)].filter(Boolean).join(' · ')],
         ],
@@ -258,6 +258,7 @@ export class StudentDetailComponent implements OnInit {
       {
         title: 'Parcours Allemagne',
         rows: [
+          ['École / employeur', s.school_name || ''],
           ['RDV visa', d(s.visa_appointment_date)],
           ['Accueil', [s.host_institution, s.host_city].filter(Boolean).join(' · ')],
           ['Début formation', d(s.training_start_date)],

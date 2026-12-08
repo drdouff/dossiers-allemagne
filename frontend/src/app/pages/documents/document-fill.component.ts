@@ -35,6 +35,27 @@ import { ToastService } from '../../core/toast.service';
               <button class="btn btn-sm btn-link text-danger" (click)="reset()" title="Revenir aux informations de l'étudiant">Réinitialiser</button>
             </div>
             <div class="card-body overflow-auto" style="max-height: 72vh">
+              @if (d.uses_employers.length) {
+                <div class="border rounded p-2 mb-3 bg-light">
+                  <div class="small fw-semibold mb-2"><i class="bi bi-building me-1"></i>{{ d.school_name || 'Aucune école attribuée à l’étudiant' }}</div>
+                  @if (!d.school_id) {
+                    <div class="small text-danger">Attribuez une école à l'étudiant pour remplir les informations employeur.</div>
+                  } @else {
+                    @for (n of d.uses_employers; track n) {
+                      <div class="input-group input-group-sm mb-1">
+                        <span class="input-group-text" style="width: 110px">Employeur {{ n }}</span>
+                        <select class="form-select" [ngModel]="n === 1 ? d.employer1_id : d.employer2_id" (ngModelChange)="setEmployer(n, $event)">
+                          <option [ngValue]="null">— aucun —</option>
+                          @for (e of d.employers; track e.id) {<option [ngValue]="e.id">{{ e.last_name }} {{ e.first_name }}@if (e.position) { · {{ e.position }}}</option>}
+                        </select>
+                      </div>
+                    }
+                    @if (!d.employers.length) {
+                      <div class="small text-danger">Cette école n'a aucun employeur. <a [routerLink]="['/ecoles', d.school_id]">Ajoutez-en</a>.</div>
+                    }
+                  }
+                </div>
+              }
               @if (!d.fields.length) {
                 <div class="alert alert-warning small">
                   Ce modèle n'a aucun champ. <a [routerLink]="['/modeles', d.template_id]">Configurez les zones à remplir</a> sur le modèle.
@@ -173,6 +194,14 @@ export class DocumentFillComponent implements OnInit, OnDestroy {
       },
       error: (e) => ((this.saving = false), this.toast.error(e)),
     });
+  }
+
+  setEmployer(slot: number, id: number | null): void {
+    if (this.dirty.size && !confirm('Changer d’employeur enregistre aussi les modifications en cours. Continuer ?')) return;
+    const values: Record<string, string> = {};
+    this.dirty.forEach((fid) => (values[fid] = this.values[fid] ?? ''));
+    const body = { [slot === 1 ? 'employer1_id' : 'employer2_id']: id, ...(this.dirty.size ? { values } : {}) };
+    this.api.updateDocument(+this.id, body).subscribe({ next: (d) => (this.apply(d), this.toast.show('Employeur mis à jour')), error: (e) => this.toast.error(e) });
   }
 
   reset(): void {

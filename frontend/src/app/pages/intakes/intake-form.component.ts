@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
-import { DocTemplate, Intake } from '../../core/models';
+import { DocTemplate, Intake, School } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 
 @Component({
@@ -42,6 +42,20 @@ import { ToastService } from '../../core/toast.service';
                 <textarea class="form-control" rows="2" name="description" [(ngModel)]="model.description"></textarea>
               </div>
               <div class="col-12">
+                <label class="form-label">Écoles partenaires de cette rentrée</label>
+                <div class="form-text mb-2">Chaque étudiant de la rentrée sera rattaché à l'une de ces écoles (employeur).</div>
+                <div class="row">
+                  @for (s of schools; track s.id) {
+                    <div class="col-md-6 form-check ps-5">
+                      <input class="form-check-input" type="checkbox" [id]="'s' + s.id" [checked]="selectedSchools.has(s.id)" (change)="toggleSchool(s.id)" />
+                      <label class="form-check-label" [for]="'s' + s.id">{{ s.name }}@if (s.city) {<span class="text-muted"> · {{ s.city }}</span>}</label>
+                    </div>
+                  } @empty {
+                    <div class="text-muted small">Aucune école. Ajoutez-en depuis « Écoles & employeurs ».</div>
+                  }
+                </div>
+              </div>
+              <div class="col-12">
                 <label class="form-label">Documents à remplir pour cette rentrée</label>
                 <div class="form-text mb-2">Ces documents seront ajoutés automatiquement à chaque étudiant de la rentrée.</div>
                 @for (t of templates; track t.id) {
@@ -72,15 +86,19 @@ export class IntakeFormComponent implements OnInit {
   private toast = inject(ToastService);
   templates: DocTemplate[] = [];
   selected = new Set<number>();
+  schools: School[] = [];
+  selectedSchools = new Set<number>();
   saving = false;
   model: Partial<Intake> = { name: '', year: new Date().getFullYear(), status: 'ouverte', start_date: null, description: '' };
 
   ngOnInit(): void {
     this.api.templates().subscribe((t) => (this.templates = t));
+    this.api.schools().subscribe((s) => (this.schools = s));
     if (this.intake) {
       const { name, year, status, start_date, description } = this.intake;
       this.model = { name, year, status, start_date, description };
       this.intake.templates.forEach((t) => this.selected.add(t.id));
+      this.intake.schools.forEach((s) => this.selectedSchools.add(s.id));
     }
   }
 
@@ -88,9 +106,13 @@ export class IntakeFormComponent implements OnInit {
     this.selected.has(id) ? this.selected.delete(id) : this.selected.add(id);
   }
 
+  toggleSchool(id: number): void {
+    this.selectedSchools.has(id) ? this.selectedSchools.delete(id) : this.selectedSchools.add(id);
+  }
+
   save(): void {
     this.saving = true;
-    const body = { ...this.model, start_date: this.model.start_date || null, template_ids: [...this.selected] };
+    const body = { ...this.model, start_date: this.model.start_date || null, template_ids: [...this.selected], school_ids: [...this.selectedSchools] };
     const req = this.intake ? this.api.updateIntake(this.intake.id, body) : this.api.createIntake(body);
     req.subscribe({
       next: (i) => {

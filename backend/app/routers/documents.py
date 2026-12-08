@@ -37,6 +37,16 @@ def update_document(doc_id: int, body: StudentDocumentUpdate, db: Session = Depe
         details.append("valeurs des champs")
         if doc.status == "a_remplir" and body.status is None:
             doc.status = "rempli"
+    school_employers = {e.id: e for e in (doc.student.host_school.employers if doc.student.host_school else [])}
+    for slot in ("employer1_id", "employer2_id"):
+        if slot in body.model_fields_set:
+            value = getattr(body, slot)
+            if value is not None and value not in school_employers:
+                raise HTTPException(status_code=400, detail="Cet employeur n'appartient pas à l'école de l'étudiant")
+            if getattr(doc, slot) != value:
+                setattr(doc, slot, value)
+                name = school_employers[value].last_name if value else "aucun"
+                details.append(f"employeur {slot[8]} → {name}")
     if body.status is not None and body.status != doc.status:
         doc.status = body.status
         details.append(f"statut → {STATUS_LABELS[body.status]}")

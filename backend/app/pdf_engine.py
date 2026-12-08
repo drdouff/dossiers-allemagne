@@ -10,6 +10,7 @@ import pypdfium2 as pdfium
 from pypdf import PdfReader, PdfWriter, Transformation
 from pypdf.generic import BooleanObject, NameObject
 from reportlab.lib.utils import simpleSplit
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 
 TRUTHY = {"1", "true", "oui", "yes", "x", "on", "ja", "/yes", "/on"}
@@ -194,7 +195,11 @@ def _draw_overlay(c: canvas.Canvas, f: FillField, page_height: float) -> None:
             c.drawString(f.x + 1, baseline, line)
             baseline -= line_height
         return
-    c.drawString(f.x + 1, page_height - f.y - f.height / 2 - f.font_size * 0.35, text)
+    size = f.font_size
+    while size > 5 and stringWidth(text, "Helvetica", size) > f.width - 2:
+        size -= 0.5
+    c.setFont("Helvetica", size)
+    c.drawString(f.x + 1, page_height - f.y - f.height / 2 - size * 0.35, text)
 
 
 def fill_pdf(data: bytes, fields: list[FillField]) -> bytes:

@@ -7,7 +7,7 @@ from openpyxl.styles import Font, PatternFill
 from .models import Student
 from .student_fields import STUDENT_FIELDS, student_value
 
-_EXCLUDED = {"today", "full_name"}
+_EXCLUDED = {"today", "full_name", "full_name_comma", "first_last_name", "birth_date_place", "address_full", "name_address", "postal_city", "city_today"}
 
 
 def students_workbook(students: list[Student], title: str = "Étudiants") -> bytes:
@@ -15,7 +15,7 @@ def students_workbook(students: list[Student], title: str = "Étudiants") -> byt
     ws = wb.active
     ws.title = (title or "Etudiants")[:31].replace("/", "-")
     columns = [f for f in STUDENT_FIELDS if f["key"] not in _EXCLUDED]
-    headers = [c["label"] for c in columns] + ["Statut reconnaissance", "Statut visa", "Documents remplis"]
+    headers = [c["label"] for c in columns] + ["École / employeur", "Statut reconnaissance", "Statut visa", "Documents remplis"]
     ws.append(headers)
     for cell in ws[1]:
         cell.font = Font(bold=True, color="FFFFFF")
@@ -24,7 +24,7 @@ def students_workbook(students: list[Student], title: str = "Étudiants") -> byt
         done = sum(1 for d in s.documents if d.status in ("rempli", "valide", "envoye"))
         ws.append(
             [student_value(s, c["key"]) for c in columns]
-            + [s.recognition_status, s.visa_status, f"{done}/{len(s.documents)}"]
+            + [s.host_school.name if s.host_school else "", s.recognition_status, s.visa_status, f"{done}/{len(s.documents)}"]
         )
     for col in ws.columns:
         width = max(len(str(c.value or "")) for c in col)

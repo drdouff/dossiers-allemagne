@@ -13,6 +13,8 @@ export const routes: Routes = [
       { path: 'tableau-de-bord', loadComponent: () => import('./pages/dashboard/dashboard.component').then((m) => m.DashboardComponent) },
       { path: 'rentrees', loadComponent: () => import('./pages/intakes/intake-list.component').then((m) => m.IntakeListComponent) },
       { path: 'rentrees/:id', loadComponent: () => import('./pages/intakes/intake-detail.component').then((m) => m.IntakeDetailComponent) },
+      { path: 'ecoles', loadComponent: () => import('./pages/schools/school-list.component').then((m) => m.SchoolListComponent) },
+      { path: 'ecoles/:id', loadComponent: () => import('./pages/schools/school-detail.component').then((m) => m.SchoolDetailComponent) },
       { path: 'etudiants', loadComponent: () => import('./pages/students/student-list.component').then((m) => m.StudentListComponent) },
       { path: 'etudiants/nouveau', loadComponent: () => import('./pages/students/student-form.component').then((m) => m.StudentFormComponent) },
       { path: 'etudiants/:id/modifier', loadComponent: () => import('./pages/students/student-form.component').then((m) => m.StudentFormComponent) },

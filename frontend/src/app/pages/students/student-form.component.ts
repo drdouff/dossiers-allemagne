@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { GERMAN_LEVELS, RECOGNITION_STATUS, VISA_STATUS, entries } from '../../core/labels';
-import { Intake, Student } from '../../core/models';
+import { Intake, School, Student } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 
 interface FieldDef {
@@ -114,6 +114,12 @@ const SECTIONS: { title: string; icon: string; fields: FieldDef[] }[] = [
             @for (i of intakes; track i.id) {<option [ngValue]="i.id">{{ i.name }}</option>}
           </select>
           @if (!intakes.length) {<div class="form-text text-danger">Créez d'abord une rentrée.</div>}
+          <label class="form-label fw-semibold mt-3">École / employeur en Allemagne</label>
+          <select class="form-select" name="school_id" [(ngModel)]="model['school_id']">
+            <option [ngValue]="null">— Non attribuée —</option>
+            @for (s of schoolOptions(); track s.id) {<option [ngValue]="s.id">{{ s.name }}@if (s.city) { · {{ s.city }}}</option>}
+          </select>
+          <div class="form-text">Les informations de l'école, de son directeur et de ses employeurs seront utilisées dans les documents.</div>
         </div>
       </div>
       @for (section of sections; track section.title) {
@@ -157,10 +163,12 @@ export class StudentFormComponent implements OnInit {
   private toast = inject(ToastService);
   sections = SECTIONS;
   intakes: Intake[] = [];
+  schools: School[] = [];
   saving = false;
   model: Record<string, any> = { recognition_status: 'non_commencee', visa_status: 'non_commence' };
 
   ngOnInit(): void {
+    this.api.schools().subscribe((s) => (this.schools = s));
     this.api.intakes().subscribe((list) => {
       this.intakes = list;
       if (!this.id && !this.model['intake_id']) {
@@ -169,6 +177,14 @@ export class StudentFormComponent implements OnInit {
       }
     });
     if (this.id) this.api.student(+this.id).subscribe((s) => (this.model = { ...s }));
+  }
+
+  schoolOptions(): School[] {
+    const intake = this.intakes.find((i) => i.id === this.model['intake_id']);
+    const ids = new Set((intake?.schools || []).map((s) => s.id));
+    const list = ids.size ? this.schools.filter((s) => ids.has(s.id)) : this.schools;
+    const current = this.schools.find((s) => s.id === this.model['school_id']);
+    return current && !list.includes(current) ? [...list, current] : list;
   }
 
   save(): void {

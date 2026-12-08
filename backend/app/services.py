@@ -2,13 +2,13 @@ import re
 import unicodedata
 
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from . import pdf_engine
 from .config import TEMPLATES_DIR
-from .models import DocumentTemplate, Intake, Student, StudentDocument
-from .schemas import DocumentFieldValue, IntakeOut, StudentDocumentDetail, StudentDocumentOut, StudentOut, TemplateOut
-from .student_fields import student_value
+from .models import DocumentTemplate, Employer, Intake, School, Student, StudentDocument
+from .schemas import DocumentFieldValue, EmployerOut, IntakeOut, SchoolOut, StudentDocumentDetail, StudentDocumentOut, StudentOut, TemplateOut
+from .student_fields import resolve_value
 
 DONE_STATUSES = {"rempli", "valide", "envoye"}
 
@@ -37,6 +37,7 @@ def intake_out(intake: Intake) -> IntakeOut:
 def student_out(student: Student) -> StudentOut:
     out = StudentOut.model_validate(student)
     out.intake_name = student.intake.name if student.intake else None
+    out.school_name = student.host_school.name if student.host_school else None
     out.documents_total = len(student.documents)
     out.documents_done = sum(1 for d in student.documents if d.status in DONE_STATUSES)
     return out
@@ -49,11 +50,48 @@ def template_out(template: DocumentTemplate, cls=TemplateOut):
     return out
 
 
+def school_out(school: School) -> SchoolOut:
+    out = SchoolOut.model_validate(school)
+    out.student_count = len(school_students(school))
+    out.intakes = [i.name for i in school_intakes(school)]
+    return out
+
+
+def school_students(school: School) -> list[Student]:
+    return object_session(school).query(Student).filter(Student.school_id == school.id).all()
+
+
+def school_intakes(school: School) -> list[Intake]:
+    return object_session(school).query(Intake).filter(Intake.schools.any(School.id == school.id)).all()
+
+
+def assign_default_employers(doc: StudentDocument, school: School | None) -> None:
+    """Keep the document's employers consistent with the student's school, defaulting to its first two."""
+    employers = school.employers if school else []
+    ids = {e.id for e in employers}
+    current = [i for i in (doc.employer1_id, doc.employer2_id) if i in ids]
+    for e in employers:
+        if len(current) >= 2:
+            break
+        if e.id not in current:
+            current.append(e.id)
+    current += [None] * (2 - len(current))
+    doc.employer1_id, doc.employer2_id = current[0], current[1]
+
+
 def ensure_intake_documents(db: Session, student: Student) -> None:
     existing = {d.template_id for d in student.documents}
     for template in student.intake.templates:
         if template.id not in existing:
             student.documents.append(StudentDocument(template_id=template.id))
+    for doc in student.documents:
+        assign_default_employers(doc, student.host_school)
+    db.flush()
+
+
+def sync_student_employers(db: Session, student: Student) -> None:
+    for doc in student.documents:
+        assign_default_employers(doc, student.host_school)
     db.flush()
 
 
@@ -68,7 +106,7 @@ def _resolve(doc: StudentDocument, field) -> tuple[str, bool]:
     if key in (doc.values or {}) and doc.values[key] is not None:
         return str(doc.values[key]), True
     if field.mapping:
-        return student_value(doc.student, field.mapping), False
+        return resolve_value(doc.student, field.mapping, {1: doc.employer1, 2: doc.employer2}), False
     return field.default_value or "", False
 
 
@@ -91,9 +129,14 @@ def document_detail(doc: StudentDocument) -> StudentDocumentDetail:
             )
         )
     base = document_out(doc).model_dump()
+    school = doc.student.host_school
     return StudentDocumentDetail(
         **base,
         student_name=f"{doc.student.last_name} {doc.student.first_name}",
+        school_id=school.id if school else None,
+        school_name=school.name if school else None,
+        employers=[EmployerOut.model_validate(e) for e in (school.employers if school else [])],
+        uses_employers=sorted({int(f.mapping[8]) for f in doc.template.fields if (f.mapping or "").startswith("employer")}),
         page_count=doc.template.page_count,
         page_sizes=doc.template.page_sizes,
         fields=fields,

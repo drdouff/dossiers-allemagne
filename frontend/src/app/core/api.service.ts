@@ -7,6 +7,8 @@ import {
   AuditEntry,
   Dashboard,
   Deadline,
+  Employer,
+  School,
   DocTemplate,
   Intake,
   Student,
@@ -50,14 +52,40 @@ export class ApiService {
   intake(id: number) {
     return this.http.get<Intake>(`/api/intakes/${id}`);
   }
-  createIntake(body: Partial<Intake> & { template_ids: number[] }) {
+  createIntake(body: Partial<Intake> & { template_ids: number[]; school_ids: number[] }) {
     return this.http.post<Intake>('/api/intakes', body);
   }
-  updateIntake(id: number, body: Partial<Intake> & { template_ids?: number[] }) {
+  updateIntake(id: number, body: Partial<Intake> & { template_ids?: number[]; school_ids?: number[] }) {
     return this.http.put<Intake>(`/api/intakes/${id}`, body);
   }
   deleteIntake(id: number) {
     return this.http.delete<void>(`/api/intakes/${id}`);
+  }
+
+  // Schools & employers
+  schools() {
+    return this.http.get<School[]>('/api/schools');
+  }
+  school(id: number) {
+    return this.http.get<School>(`/api/schools/${id}`);
+  }
+  createSchool(body: Partial<School>) {
+    return this.http.post<School>('/api/schools', body);
+  }
+  updateSchool(id: number, body: Partial<School>) {
+    return this.http.put<School>(`/api/schools/${id}`, body);
+  }
+  deleteSchool(id: number) {
+    return this.http.delete<void>(`/api/schools/${id}`);
+  }
+  createEmployer(schoolId: number, body: Partial<Employer>) {
+    return this.http.post<Employer>(`/api/schools/${schoolId}/employers`, body);
+  }
+  updateEmployer(schoolId: number, id: number, body: Partial<Employer>) {
+    return this.http.put<Employer>(`/api/schools/${schoolId}/employers/${id}`, body);
+  }
+  deleteEmployer(schoolId: number, id: number) {
+    return this.http.delete<void>(`/api/schools/${schoolId}/employers/${id}`);
   }
 
   // Students
@@ -114,7 +142,7 @@ export class ApiService {
   document(id: number) {
     return this.http.get<StudentDocumentDetail>(`/api/documents/${id}`);
   }
-  updateDocument(id: number, body: { status?: string; notes?: string; values?: Record<string, string | null> }) {
+  updateDocument(id: number, body: { status?: string; notes?: string; values?: Record<string, string | null>; employer1_id?: number | null; employer2_id?: number | null }) {
     return this.http.put<StudentDocumentDetail>(`/api/documents/${id}`, body);
   }
   resetDocument(id: number) {

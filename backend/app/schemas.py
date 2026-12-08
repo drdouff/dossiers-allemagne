@@ -62,6 +62,7 @@ class IntakeBase(BaseModel):
 
 class IntakeCreate(IntakeBase):
     template_ids: list[int] = []
+    school_ids: list[int] = []
 
 
 class IntakeUpdate(BaseModel):
@@ -71,6 +72,7 @@ class IntakeUpdate(BaseModel):
     description: str | None = None
     status: IntakeStatus | None = None
     template_ids: list[int] | None = None
+    school_ids: list[int] | None = None
 
 
 class TemplateBrief(ORM):
@@ -78,18 +80,77 @@ class TemplateBrief(ORM):
     name: str
 
 
+class SchoolBrief(ORM):
+    id: int
+    name: str
+    city: str | None = None
+
+
 class IntakeOut(IntakeBase, ORM):
     id: int
     created_at: datetime
     templates: list[TemplateBrief] = []
+    schools: list[SchoolBrief] = []
     student_count: int = 0
     documents_total: int = 0
     documents_done: int = 0
 
 
+# --- Schools / employers ---
+class EmployerBase(BaseModel):
+    title: str | None = None
+    last_name: str = Field(min_length=1)
+    first_name: str = Field(min_length=1)
+    position: str | None = None
+    company_name: str | None = None
+    birth_date: date | None = None
+    birth_place: str | None = None
+    street: str | None = None
+    postal_code: str | None = None
+    city: str | None = None
+    country: str | None = None
+    phone: str | None = None
+    work_phone: str | None = None
+    email: str | None = None
+    work_email: str | None = None
+
+
+class EmployerOut(EmployerBase, ORM):
+    id: int
+    school_id: int
+
+
+class SchoolBase(BaseModel):
+    name: str = Field(min_length=1)
+    legal_name: str | None = None
+    street: str | None = None
+    postal_code: str | None = None
+    city: str | None = None
+    country: str | None = "Deutschland"
+    establishment: str | None = None
+    phone: str | None = None
+    email: str | None = None
+    website: str | None = None
+    director_title: str | None = None
+    director_last_name: str | None = None
+    director_first_name: str | None = None
+    director_phone: str | None = None
+    director_email: str | None = None
+    notes: str | None = None
+
+
+class SchoolOut(SchoolBase, ORM):
+    id: int
+    created_at: datetime
+    employers: list[EmployerOut] = []
+    student_count: int = 0
+    intakes: list[str] = []
+
+
 # --- Students ---
 class StudentBase(BaseModel):
     intake_id: int
+    school_id: int | None = None
     last_name: str = Field(min_length=1)
     first_name: str = Field(min_length=1)
     gender: Literal["M", "F"] | None = None
@@ -141,6 +202,7 @@ class StudentUpdate(StudentBase):
 class StudentOut(StudentBase, ORM):
     id: int
     intake_name: str | None = None
+    school_name: str | None = None
     created_at: datetime
     updated_at: datetime
     documents_total: int = 0
@@ -227,6 +289,8 @@ class StudentDocumentOut(ORM):
     student_id: int
     template_id: int
     template_name: str = ""
+    employer1_id: int | None = None
+    employer2_id: int | None = None
     status: DocStatus
     notes: str | None
     created_at: datetime
@@ -235,6 +299,10 @@ class StudentDocumentOut(ORM):
 
 class StudentDocumentDetail(StudentDocumentOut):
     student_name: str
+    school_id: int | None = None
+    school_name: str | None = None
+    employers: list[EmployerOut] = []
+    uses_employers: list[int] = []
     page_count: int
     page_sizes: list[dict]
     fields: list[DocumentFieldValue]
@@ -248,6 +316,8 @@ class StudentDocumentUpdate(BaseModel):
     status: DocStatus | None = None
     notes: str | None = None
     values: dict[str, str | None] | None = None
+    employer1_id: int | None = None
+    employer2_id: int | None = None
 
 
 # --- Attachments / deadlines / audit ---
@@ -310,6 +380,7 @@ class Dashboard(BaseModel):
     open_intakes: int
     students: int
     templates: int
+    schools: int = 0
     documents_by_status: dict[str, int]
     visa_by_status: dict[str, int]
     recognition_by_status: dict[str, int]

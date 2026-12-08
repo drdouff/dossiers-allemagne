@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from .. import audit
 from ..database import get_db
 from ..exports import students_workbook
-from ..models import DocumentTemplate, Intake, User
+from ..models import DocumentTemplate, Intake, School, User
 from ..schemas import IntakeCreate, IntakeOut, IntakeUpdate
 from ..security import get_current_user, require_admin
 from ..services import ensure_intake_documents, get_or_404, intake_out, safe_filename
@@ -18,6 +18,10 @@ def _templates(db: Session, ids: list[int]) -> list[DocumentTemplate]:
     return [get_or_404(db, DocumentTemplate, i, "Modèle") for i in dict.fromkeys(ids)]
 
 
+def _schools(db: Session, ids: list[int]) -> list[School]:
+    return [get_or_404(db, School, i, "École") for i in dict.fromkeys(ids)]
+
+
 @router.get("", response_model=list[IntakeOut])
 def list_intakes(db: Session = Depends(get_db), _: User = Depends(get_current_user)):
     intakes = db.scalars(select(Intake).order_by(Intake.year.desc(), Intake.id.desc())).all()
@@ -26,8 +30,8 @@ def list_intakes(db: Session = Depends(get_db), _: User = Depends(get_current_us
 
 @router.post("", response_model=IntakeOut, status_code=201)
 def create_intake(body: IntakeCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    data = body.model_dump(exclude={"template_ids"})
-    intake = Intake(**data, templates=_templates(db, body.template_ids))
+    data = body.model_dump(exclude={"template_ids", "school_ids"})
+    intake = Intake(**data, templates=_templates(db, body.template_ids), schools=_schools(db, body.school_ids))
     db.add(intake)
     db.flush()
     audit.log(db, user, "création", "rentrée", intake.id, intake.name)
@@ -45,6 +49,9 @@ def update_intake(intake_id: int, body: IntakeUpdate, db: Session = Depends(get_
     intake = get_or_404(db, Intake, intake_id, "Rentrée")
     data = body.model_dump(exclude_unset=True)
     template_ids = data.pop("template_ids", None)
+    school_ids = data.pop("school_ids", None)
+    if school_ids is not None:
+        intake.schools = _schools(db, school_ids)
     for k, v in data.items():
         setattr(intake, k, v)
     if template_ids is not None:

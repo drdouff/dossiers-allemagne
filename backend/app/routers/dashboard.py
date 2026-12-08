@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from ..config import DEADLINE_ALERT_DAYS, PASSPORT_ALERT_DAYS
 from ..database import get_db
-from ..models import AuditLog, Deadline, DocumentTemplate, Intake, Student, StudentDocument, User
+from ..models import AuditLog, Deadline, DocumentTemplate, Intake, Student, StudentDocument, User, School
 from ..schemas import Alert, AuditOut, Dashboard, DeadlineOut
 from ..security import get_current_user
 from ..services import student_out
@@ -72,6 +72,7 @@ def dashboard(intake_id: int | None = None, db: Session = Depends(get_db), _: Us
         open_intakes=db.scalar(select(func.count(Intake.id)).where(Intake.status == "ouverte")) or 0,
         students=len(students),
         templates=db.scalar(select(func.count(DocumentTemplate.id))) or 0,
+        schools=db.scalar(select(func.count(School.id))) or 0,
         documents_by_status=dict(Counter(d.status for d in docs)),
         visa_by_status=dict(Counter(s.visa_status for s in students)),
         recognition_by_status=dict(Counter(s.recognition_status for s in students)),

@@ -12,14 +12,14 @@ from ..models import DocumentTemplate, TemplateField, User
 from ..schemas import TemplateDetail, TemplateFieldCreate, TemplateFieldOut, TemplateFieldUpdate, TemplateOut, TemplateUpdate
 from ..security import get_current_user, require_admin
 from ..services import get_or_404, template_bytes, template_out
-from ..student_fields import STUDENT_FIELD_KEYS, STUDENT_FIELDS, guess_mapping
+from ..student_fields import ALL_FIELD_KEYS, ALL_FIELDS, guess_mapping
 
 router = APIRouter(prefix="/api/templates", tags=["templates"])
 MAX_TEMPLATE_SIZE = 30 * 1024 * 1024
 
 
 def _check_mapping(mapping: str | None) -> None:
-    if mapping and mapping not in STUDENT_FIELD_KEYS:
+    if mapping and mapping not in ALL_FIELD_KEYS:
         raise HTTPException(status_code=400, detail=f"Correspondance inconnue : {mapping}")
 
 
@@ -30,7 +30,7 @@ def _refresh_kind(template: DocumentTemplate) -> None:
 
 @router.get("/student-fields")
 def student_fields(_: User = Depends(get_current_user)):
-    return STUDENT_FIELDS
+    return ALL_FIELDS
 
 
 @router.get("", response_model=list[TemplateOut])

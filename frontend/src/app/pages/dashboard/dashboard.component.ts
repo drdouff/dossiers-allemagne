@@ -23,7 +23,7 @@ import { Dashboard, Intake } from '../../core/models';
     @if (data; as d) {
       <div class="row g-3 mb-4">
         @for (c of cards(d); track c.label) {
-          <div class="col-6 col-lg-3">
+          <div class="col-6 col-lg">
             <a class="card text-decoration-none h-100 border-0 shadow-sm" [routerLink]="c.link">
               <div class="card-body d-flex align-items-center">
                 <i class="bi {{ c.icon }} fs-2 text-{{ c.color }} me-3"></i>
@@ -149,6 +149,7 @@ export class DashboardComponent implements OnInit {
       { label: `Rentrées (${d.open_intakes} ouvertes)`, value: d.intakes, icon: 'bi-calendar-event', color: 'primary', link: '/rentrees' },
       { label: 'Étudiants', value: d.students, icon: 'bi-mortarboard', color: 'success', link: '/etudiants' },
       { label: 'Documents remplis', value: `${done}/${totalDocs}`, icon: 'bi-file-earmark-check', color: 'info', link: '/etudiants' },
+      { label: 'Écoles', value: d.schools, icon: 'bi-building', color: 'warning', link: '/ecoles' },
       { label: 'Modèles PDF', value: d.templates, icon: 'bi-file-earmark-pdf', color: 'danger', link: '/modeles' },
     ];
   }
