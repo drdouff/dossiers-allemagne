@@ -1,4 +1,5 @@
 import io
+import re
 
 
 from openpyxl import Workbook
@@ -22,7 +23,7 @@ _EXCLUDED = {"today", "full_name", "full_name_comma", "first_last_name", "birth_
 def students_workbook(students: list[Student], title: str = "Étudiants") -> bytes:
     wb = Workbook()
     ws = wb.active
-    ws.title = (title or "Etudiants")[:31].replace("/", "-")
+    ws.title = re.sub(r"[\\/*?:\[\]]", "-", title or "")[:31] or "Etudiants"
     columns = [f for f in STUDENT_FIELDS if f["key"] not in _EXCLUDED]
     headers = [c["label"] for c in columns] + ["École / employeur", "Statut reconnaissance", "Statut visa", "Documents remplis"]
     ws.append(headers)
