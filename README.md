@@ -23,7 +23,7 @@ Variables d'environnement utiles :
 |---|---|---|
 | `DATA_DIR` | Dossier des PDF, pièces et base SQLite | `backend/data` |
 | `DATABASE_URL` | URL SQLAlchemy | `sqlite:///DATA_DIR/app.db` |
-| `SECRET_KEY` | Clé de signature JWT | valeur de dev — **à changer** |
+| `SECRET_KEY` | Clé de signature JWT | clé aléatoire générée dans `DATA_DIR/.secret_key` |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Compte admin créé au 1er démarrage | `admin@example.com` / `admin123` |
 | `CORS_ORIGINS` | Origines CORS autorisées (séparées par des virgules) | `http://localhost:4200` |
 
